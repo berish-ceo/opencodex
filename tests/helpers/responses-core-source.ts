@@ -61,6 +61,9 @@ export const RESPONSES_CORE_MODULES = [
   "combo-model-denial.ts",
   // Reached from core-combo.ts: the fallback-policy guard on primary and JEV reselection hops (#9218).
   "combo-hop-check.ts",
+  // Reached from core-combo.ts: the combo prompt-cache keepalive scheduler and its replay turn.
+  "cache-keepalive-combo.ts",
+  "cache-keepalive.ts",
   "request-prepare.ts",
   // Reached from request-prepare.ts: leaving the Antigravity direct lane on a reroute (#9218).
   "request-prepare-direct-lane.ts",
