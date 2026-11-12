@@ -63,7 +63,7 @@ import {
   isVisionSidecarConsumer,
   modelAcceptsImageInput,
 } from "../../vision/eligibility";
-import type { OcxClaudeCodeConfig, OcxComboConfig, OcxConfig, OcxCustomModel, OcxProviderConfig, OcxComboCooldownWaitPolicy } from "../../types";
+import type { OcxCacheRetention, OcxClaudeCodeConfig, OcxComboConfig, OcxConfig, OcxCustomModel, OcxProviderConfig, OcxComboCooldownWaitPolicy } from "../../types";
 import { drainAndShutdown } from "../lifecycle";
 import { notifyLiveConfigObservers, reconcileLiveStateStores } from "../../lib/state-store-registrations";
 import { filterRequestLogs, getRequestLogEntries, type RequestLogEntry } from "../request-log";
@@ -99,7 +99,8 @@ function sparseComboConfig<T extends {
   capabilityPolicy?: "intersection" | "union";
   contextWindowPolicy?: "min" | "max";
   onUnservable?: "degrade" | "reject";
-}>(combo: T): Omit<T, "cooldownMs" | "waitForCooldownMs" | "cooldownWaitPolicy" | "imageInput" | "reasoningEffortMode" | "defaultEffortMode" | "jevEffortMode" | "capabilityPolicy" | "contextWindowPolicy" | "onUnservable"> & {
+  cacheRetention?: OcxCacheRetention | null;
+}>(combo: T): Omit<T, "cooldownMs" | "waitForCooldownMs" | "cooldownWaitPolicy" | "imageInput" | "reasoningEffortMode" | "defaultEffortMode" | "jevEffortMode" | "capabilityPolicy" | "contextWindowPolicy" | "onUnservable" | "cacheRetention"> & {
   cooldownMs?: number;
   waitForCooldownMs?: number;
   cooldownWaitPolicy?: OcxComboCooldownWaitPolicy;
@@ -110,6 +111,7 @@ function sparseComboConfig<T extends {
   capabilityPolicy?: "union";
   contextWindowPolicy?: "max";
   onUnservable?: "reject";
+  cacheRetention?: OcxCacheRetention;
 } {
   const {
     cooldownMs,
@@ -122,6 +124,7 @@ function sparseComboConfig<T extends {
     capabilityPolicy,
     contextWindowPolicy,
     onUnservable,
+    cacheRetention,
     ...rest
   } = combo;
   return {
@@ -140,6 +143,8 @@ function sparseComboConfig<T extends {
     ...(capabilityPolicy === "union" ? { capabilityPolicy: "union" as const } : {}),
     ...(contextWindowPolicy === "max" ? { contextWindowPolicy: "max" as const } : {}),
     ...(onUnservable === "reject" ? { onUnservable: "reject" as const } : {}),
+    // Inheriting is the default, so only an explicit retention is written back.
+    ...(cacheRetention ? { cacheRetention } : {}),
   };
 }
 

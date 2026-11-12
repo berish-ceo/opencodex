@@ -44,6 +44,7 @@ import { deriveSendBudgetScope } from "./combo-send-budget-scope";
 export { deriveSendBudgetScope } from "./combo-send-budget-scope";
 import type { OcxComboDefaultEffort, OcxConfig, OcxUsage } from "../../types";
 import type { RequestLogContext } from "../request-log";
+import { armComboCacheKeepalive } from "./cache-keepalive-combo";
 import type { HandleResponsesOptions, ResponsesDispatchers, ConsumedComboFailure } from "./core-options";
 import type { TranslatorBudget } from "../../lib/translator-budget";
 import {
@@ -1519,7 +1520,7 @@ export async function executeComboResponses(
         ...(capability.unservable === "context" ? { comboContextDegraded: true } : {}),
         comboInitialSend: initialSend,
         comboDispatchPermit: hopDecision?.allowed ? hopDecision.permit : undefined,
-        comboReplaySnapshot,
+        comboReplaySnapshot, comboCacheRetention: combo.cacheRetention,
         deferCodexResetDerivedCooldown,
         onBridgeUsageBound: () => {
           childUsageBound = true;
@@ -1650,6 +1651,7 @@ export async function executeComboResponses(
       callbackGate.commit();
       childCommitted = true;
       forwardChildUsage();
+      armComboCacheKeepalive({ combo, requestedModel, target: pick.target, url: req.url, childHeaders, childBody, comboReplaySnapshot, options, config, startedAt: started, childLog, conversationId: logCtx.conversationId, requestDispatchers });
       return response;
     }
 
