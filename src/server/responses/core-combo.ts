@@ -39,6 +39,7 @@ import type {
 } from "../../lib/request-execution-budget";
 import type { OcxComboDefaultEffort, OcxConfig, OcxUsage } from "../../types";
 import type { RequestLogContext } from "../request-log";
+import { armComboCacheKeepalive } from "./cache-keepalive-combo";
 import type { HandleResponsesOptions, ResponsesDispatchers, ConsumedComboFailure } from "./core-options";
 import type { TranslatorBudget } from "../../lib/translator-budget";
 import {
@@ -456,6 +457,8 @@ export async function executeComboResponses(
   // Every paid send also needs the key's current scope: a narrowed key never widens back.
   const currentAdmissionScope = () => intersectAdmissionModelScopes(admissionScope,
     resolveAdmissionModelScope(liveConfig, options.admission));
+  // Recorded on the logical row so reports can attribute it whichever child serves the turn.
+  if (combo.cacheRetention) logCtx.cacheRetentionOverride = combo.cacheRetention;
   // Present only when an opted-in ingress supplied a native source; otherwise every child
   // takes the bridge below exactly as before.
   const protocolLanes = createComboProtocolLanes({
@@ -1518,6 +1521,7 @@ export async function executeComboResponses(
         ...(capability.unservable === "context" ? { comboContextDegraded: true } : {}),
         comboInitialSend: initialSend,
         comboDispatchPermit: hopDecision?.allowed ? hopDecision.permit : undefined,
+        ...(combo.cacheRetention ? { comboCacheRetention: combo.cacheRetention } : {}),
         comboReplaySnapshot,
         deferCodexResetDerivedCooldown,
         onBridgeUsageBound: () => {
@@ -1641,6 +1645,15 @@ export async function executeComboResponses(
       callbackGate.commit();
       childCommitted = true;
       forwardChildUsage();
+      // Only an ordinary Responses child (Codex ingress) is replayed; native protocol lanes are not.
+      if (!options.protocolSource) {
+        armComboCacheKeepalive({
+          combo, requestedModel, target: pick.target, url: req.url, childHeaders, childBody,
+          comboReplaySnapshot, options, config, startedAt: started, childLog,
+          ...(logCtx.conversationId ? { conversationId: logCtx.conversationId } : {}),
+          handleResponses: requestDispatchers.handleResponses,
+        });
+      }
       return response;
     }
 
